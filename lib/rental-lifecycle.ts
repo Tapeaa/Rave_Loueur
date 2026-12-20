@@ -34,12 +34,29 @@ export function isRentalInProgress(phase: RentalLifecyclePhase | null): boolean 
   return phase === 'vehicle_ready' || phase === 'with_client';
 }
 
+/** Lieu de RDV réellement fixé (exclut les textes par défaut « À définir avec le loueur », « [Lieu] »…). */
+export function realMeetingPoint(value: unknown): string {
+  const s = typeof value === 'string' ? value.trim() : '';
+  return s && !/^(\[lieu\]|à définir|a definir|non spécifié|lieu de prise en charge)/i.test(s) ? s : '';
+}
+
+/** Location acceptée dont la date de départ n'est pas encore atteinte (véhicule pas encore remis). */
+export function isRentalUpcoming(order: Order, now: number = Date.now()): boolean {
+  if (getRentalLifecyclePhase(order) !== 'vehicle_ready') return false;
+  const ro = (order.rideOption || {}) as { startDate?: string; rentalData?: { startDate?: string } };
+  const start = ro.rentalData?.startDate || ro.startDate;
+  const t = start ? new Date(start).getTime() : NaN;
+  return Number.isFinite(t) && t > now;
+}
+
 export const RENTAL_STEP_COUNT = 3;
 
 export type RentalStepperState = {
   show: boolean;
   cancelled: boolean;
   allDone: boolean;
+  /** Acceptée mais départ pas encore atteint : l'étape 2 s'affiche « Réservée ». */
+  upcoming?: boolean;
   /** index 0..2 = étape en cours ; null si terminé */
   currentStep: number | null;
   /** étapes entièrement franchies */
@@ -72,7 +89,14 @@ export function getRentalStepperState(order: Order): RentalStepperState {
   }
 
   if (isRentalInProgress(phase)) {
-    return { show: true, cancelled: false, allDone: false, currentStep: 1, doneMask: [true, false, false] };
+    return {
+      show: true,
+      cancelled: false,
+      allDone: false,
+      upcoming: isRentalUpcoming(order),
+      currentStep: 1,
+      doneMask: [true, false, false],
+    };
   }
 
   if (phase === 'returned') {
@@ -93,3 +117,5 @@ export const RENTAL_STEP_LABELS_LOUEUR = [
   'Location en cours',
   'Retour',
 ] as const;
+
+export const RENTAL_STEP_LABEL_UPCOMING = 'Réservée';

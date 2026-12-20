@@ -45,9 +45,10 @@ export default function ChauffeurGainsScreen() {
       if (earningsData) {
         setEarnings(earningsData.earnings);
         setAverageRating(earningsData.stats.averageRating ?? profile?.averageRating ?? null);
+        // Même base que le CA (`total`) : locations terminées uniquement, les autres sont dans « à venir ».
         setRentalCount(
-          (earningsData.stats as any).totalLocations ??
-            (earningsData.stats as any).completedRentals ??
+          (earningsData.stats as any).completedRentals ??
+            (earningsData.stats as any).totalLocations ??
             earningsData.stats.totalRides ??
             0
         );
@@ -158,7 +159,7 @@ export default function ChauffeurGainsScreen() {
                     <Ionicons name="car-sport-outline" size={18} color="#16A34A" />
                   </View>
                   <Text style={styles.kpiValue}>{rentalCount}</Text>
-                  <Text style={styles.kpiLabel}>Location{rentalCount > 1 ? 's' : ''}</Text>
+                  <Text style={styles.kpiLabel}>Terminée{rentalCount > 1 ? 's' : ''}</Text>
                 </View>
                 <View style={styles.kpiDivider} />
                 <View style={styles.kpi}>

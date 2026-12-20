@@ -1,5 +1,5 @@
 import type { Order } from '@/lib/types';
-import { getRentalLifecyclePhase, isRentalOrderLike } from '@/lib/rental-lifecycle';
+import { getRentalLifecyclePhase, isRentalOrderLike, isRentalUpcoming } from '@/lib/rental-lifecycle';
 
 export type StatusDisplay = { label: string; color: string; icon: string };
 
@@ -55,6 +55,7 @@ export function getOrderStatusDisplay(order: Order): StatusDisplay {
     const phase = getRentalLifecyclePhase(order);
     if (phase === 'awaiting_validation') return { label: 'À valider', color: '#F59E0B', icon: 'time' };
     if (phase === 'vehicle_ready' || phase === 'with_client') {
+      if (isRentalUpcoming(order)) return { label: 'Réservée', color: '#4ECC8B', icon: 'calendar' };
       return { label: 'Location en cours', color: '#10B981', icon: 'car-sport' };
     }
     if (phase === 'returned') return { label: 'Véhicule rendu', color: '#22C55E', icon: 'checkmark-done-circle' };

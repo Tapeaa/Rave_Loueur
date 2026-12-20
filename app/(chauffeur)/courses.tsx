@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback, useRef } from 'react';
 import { View, StyleSheet, FlatList, TouchableOpacity, RefreshControl, ActivityIndicator } from 'react-native';
 import { useRouter, useFocusEffect } from 'expo-router';
 import { safeBack } from '@/lib/navigation';
+import { formatTahitiDate, formatTahitiTime } from '@/lib/tahiti-time';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useQuery } from '@tanstack/react-query';
@@ -179,16 +180,8 @@ export default function ChauffeurCoursesScreen() {
     setRefreshing(false);
   };
 
-  const formatDate = (dateString: string) => {
-    const date = new Date(dateString);
-    return date.toLocaleDateString('fr-FR', {
-      day: 'numeric',
-      month: 'long',
-      year: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit',
-    });
-  };
+  const formatDate = (dateString: string) =>
+    `${formatTahitiDate(dateString, { day: 'numeric', month: 'long', year: 'numeric' })} à ${formatTahitiTime(dateString)}`;
 
   const formatPrice = (price: number) => {
     return `${price.toLocaleString('fr-FR')} XPF`;
@@ -354,7 +347,7 @@ export default function ChauffeurCoursesScreen() {
             </View>
             {ro?.days && (
               <Text variant="caption" style={{ color: '#6B7280', marginLeft: 24 }}>
-                {ro.days} jour{ro.days > 1 ? 's' : ''} — {ro?.startDate ? new Date(ro.startDate).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }) : ''} → {ro?.endDate ? new Date(ro.endDate).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }) : ''}
+                {ro.days} jour{ro.days > 1 ? 's' : ''} — {ro?.startDate ? formatTahitiDate(ro.startDate, { day: 'numeric', month: 'short' }) : ''} → {ro?.endDate ? formatTahitiDate(ro.endDate, { day: 'numeric', month: 'short' }) : ''}
               </Text>
             )}
           </View>
@@ -414,7 +407,7 @@ export default function ChauffeurCoursesScreen() {
             <View style={styles.bookedDateText}>
               <Text style={styles.bookedDateLabel} numberOfLines={1}>{ro?.title || 'Véhicule'}</Text>
               <Text style={styles.bookedTimeLabel} numberOfLines={1}>
-                {ro?.days || 0} jour{(ro?.days || 0) > 1 ? 's' : ''} — {ro?.startDate ? new Date(ro.startDate).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }) : ''} → {ro?.endDate ? new Date(ro.endDate).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }) : ''}
+                {ro?.days || 0} jour{(ro?.days || 0) > 1 ? 's' : ''} — {ro?.startDate ? formatTahitiDate(ro.startDate, { day: 'numeric', month: 'short' }) : ''} → {ro?.endDate ? formatTahitiDate(ro.endDate, { day: 'numeric', month: 'short' }) : ''}
               </Text>
             </View>
           </View>

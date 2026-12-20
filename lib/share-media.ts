@@ -1,5 +1,6 @@
 import { Platform, Share } from 'react-native';
 import { appAlert } from '@/components/AppAlert';
+import { printHtmlInBrowser } from '@/lib/web-print';
 
 function getFileSystem(): any {
   try {
@@ -108,6 +109,15 @@ export async function shareImage(uri: string, name: string): Promise<void> {
 }
 
 export async function shareHtmlAsPdf(html: string, title = 'Contrat RAVE'): Promise<void> {
+  if (Platform.OS === 'web') {
+    try {
+      await printHtmlInBrowser(html);
+    } catch (err) {
+      console.error('[Share] Contract print error:', err);
+      appAlert('Erreur', 'Impossible d’ouvrir l’impression du contrat.');
+    }
+    return;
+  }
   try {
     const Print = require('expo-print');
     const Sharing = require('expo-sharing');

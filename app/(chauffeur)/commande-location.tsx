@@ -16,6 +16,8 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Ionicons } from '@expo/vector-icons';
 import { Text } from '@/components/ui/Text';
 import { WebView } from 'react-native-webview';
+import { EmbeddedHtml } from '@/components/EmbeddedHtml';
+import { printHtmlInBrowser } from '@/lib/web-print';
 import * as Print from 'expo-print';
 import * as Sharing from 'expo-sharing';
 import * as FileSystem from 'expo-file-system/legacy';
@@ -93,7 +95,7 @@ export default function CommandeLocationScreen() {
   const pricePerDay = parseInt(params.pricePerDay || '0', 10);
   const subtotal = parseInt(params.subtotal || '0', 10);
   const supplementsTotal = parseInt(params.supplementsTotal || '0', 10);
-  const deposit = params.deposit || '0 XPF';
+  const deposit = params.deposit && params.deposit !== '0 XPF' ? params.deposit : 'À convenir avec le loueur';
   const km = params.km || 'Non spécifié';
   const days = parseInt(params.days || '1', 10);
   const startDate = params.startDate ? new Date(params.startDate) : new Date();
@@ -184,6 +186,10 @@ export default function CommandeLocationScreen() {
       }
       if (!html) {
         appAlert('Erreur', 'Contrat signé indisponible. Réessayez.');
+        return;
+      }
+      if (Platform.OS === 'web') {
+        await printHtmlInBrowser(html);
         return;
       }
       const { uri } = await Print.printToFileAsync({ html, base64: false });
@@ -564,11 +570,15 @@ export default function CommandeLocationScreen() {
               <Text style={{ marginTop: 12, color: '#6B7280' }}>Chargement du contrat signé…</Text>
             </View>
           ) : contractHtml ? (
-            <WebView
-              source={{ html: contractHtml }}
-              style={{ flex: 1 }}
-              scalesPageToFit={true}
-            />
+            Platform.OS === 'web' ? (
+              <EmbeddedHtml html={contractHtml} />
+            ) : (
+              <WebView
+                source={{ html: contractHtml }}
+                style={{ flex: 1 }}
+                scalesPageToFit={true}
+              />
+            )
           ) : (
             <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', padding: 24 }}>
               <Text style={{ textAlign: 'center', color: '#6B7280', marginBottom: 16 }}>

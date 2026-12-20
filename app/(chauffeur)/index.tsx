@@ -624,7 +624,7 @@ export default function ChauffeurHomeScreen() {
         pricePerDay: (raw?.pricePerDay || 0).toString(),
         subtotal: (raw?.subtotal || order.rideOption?.basePrice || 0).toString(),
         supplementsTotal: (raw?.supplementsTotal || 0).toString(),
-        deposit: raw?.deposit || '0 XPF',
+        deposit: raw?.deposit || '',
         km: raw?.km || 'Non spécifié',
         days: order.addresses?.find(a => a.type === 'destination')?.value?.match(/(\d+)\s*jour/)?.[1] || '1',
         startDate: order.scheduledTime || '',

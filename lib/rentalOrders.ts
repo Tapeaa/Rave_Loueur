@@ -31,8 +31,24 @@ export interface RentalOrderApiPricing {
   subtotal?: number;
   supplementsTotal?: number;
   grandTotal?: number;
-  deposit?: number;
-  km?: number;
+  /** Nombre (XPF) ou libellé saisi côté client (« À convenir avec le loueur »). */
+  deposit?: number | string | null;
+  /** Nombre de km/jour ou libellé déjà formaté (« 200 km / jour », « Illimité »). */
+  km?: number | string | null;
+}
+
+export function formatDepositLabel(value: number | string | null | undefined): string | undefined {
+  if (value == null || value === '') return undefined;
+  if (typeof value === 'number') return `${value.toLocaleString('fr-FR')} XPF`;
+  return value.trim() || undefined;
+}
+
+export function formatKmLabel(value: number | string | null | undefined): string | undefined {
+  if (value == null || value === '') return undefined;
+  if (typeof value === 'number') return `${value} km / jour`;
+  const s = value.trim();
+  if (!s) return undefined;
+  return /^\d+$/.test(s) ? `${s} km / jour` : s;
 }
 
 export interface RentalOrderApiSupplement {
@@ -166,8 +182,8 @@ export function rentalOrderToDriverOrder(r: RentalOrderApi): Order {
       clientAge: r.client?.age,
       pricePerDay: r.pricing?.pricePerDay,
       endDate: r.rental?.endDate,
-      deposit: r.pricing?.deposit != null ? `${r.pricing.deposit.toLocaleString('fr-FR')} XPF` : undefined,
-      km: r.pricing?.km != null ? `${r.pricing.km} km / jour` : undefined,
+      deposit: formatDepositLabel(r.pricing?.deposit),
+      km: formatKmLabel(r.pricing?.km),
       vehicleCategory: r.vehicle?.categoryLabel || r.vehicle?.category,
       ownerName: r.owner?.name,
       supplementsTotal: r.pricing?.supplementsTotal,

@@ -52,7 +52,8 @@ li{font-size:12px;color:#1F2937;margin-bottom:3px;line-height:1.55}
 .sig-label{font-size:10px;color:#374151;text-transform:uppercase;font-weight:700}
 .sig-name{font-size:15px;font-weight:800;color:#111827;margin-top:4px}
 .sig-date{font-size:11px;color:#1F2937;margin-top:2px;font-weight:500}
-.sig-img{max-width:200px;height:auto;margin:8px auto 4px;display:block}
+.sig-img{max-width:240px;max-height:120px;width:auto;height:auto;margin:8px auto 4px;display:block}
+.section.keep{page-break-inside:avoid;break-inside:avoid}
 .footer{text-align:center;margin-top:18px;padding-top:14px;border-top:1px solid #E5E7EB}
 .footer-text{font-size:10px;color:#4B5563;font-weight:500}
 .summary{background:#F3F4F6;border:1px solid #D1D5DB;border-radius:10px;padding:14px;margin-top:16px}
@@ -267,6 +268,8 @@ export type RentalContractParams = {
   isCustom?: boolean;
   plate?: string | null;
   depositLabel?: string | null;
+  /** Conditions d'annulation affichées au client lors de la réservation (snapshot de la fiche). */
+  cancellationPolicy?: { title?: string | null; desc?: string | null } | null;
   contractSettings?: ContractSettings | null;
   /** Mode aperçu loueur (placeholders) */
   previewMode?: boolean;
@@ -277,6 +280,16 @@ function wrapPage(inner: string): string {
 <style>${RAVE_CONTRACT_CSS}</style></head><body><div class="page">
 ${inner}
 </div></body></html>`;
+}
+
+function cancellationArticle(policy: RentalContractParams["cancellationPolicy"]): string {
+  const title = String(policy?.title || "").trim();
+  const desc = String(policy?.desc || "").trim();
+  if (!title && !desc) {
+    return `<div class="article">Toute annulation doit être signalée dans les meilleurs délais. Les conditions et frais d'annulation sont définis par le Professionnel.</div>`;
+  }
+  return `<div class="article">Toute annulation doit être signalée dans les meilleurs délais via l'application. Les conditions d'annulation applicables sont celles affichées par le Professionnel lors de la réservation :</div>
+  <div class="article">${title ? `<b>${esc(title)}</b>${desc ? " — " : ""}` : ""}${esc(desc)}</div>`;
 }
 
 /** Contrat RAVE par défaut — même rendu que la signature client */
@@ -358,6 +371,7 @@ export function buildDefaultRentalContractHtml(p: RentalContractParams): string 
   <table>
     <tr><td>Tarif de base / jour</td><td class="r">${esc(p.pricePerDayLabel)}</td></tr>
     ${priceRows}
+    ${p.depositLabel && !/Caution/i.test(priceRows) ? `<tr><td>Caution (restituée au retour)</td><td class="r">${esc(p.depositLabel)}</td></tr>` : ""}
   </table>
   <div class="total-row">
     <span class="total-label">Montant total</span>
@@ -386,17 +400,17 @@ export function buildDefaultRentalContractHtml(p: RentalContractParams): string 
   </ul>
 </div>
 
-<div class="section">
+<div class="section keep">
   <div class="section-title">Assurance &amp; responsabilité</div>
   <div class="article">${esc(insurance)}</div>
 </div>
 
-<div class="section">
+<div class="section keep">
   <div class="section-title">Annulation</div>
-  <div class="article">Toute annulation doit être signalée dans les meilleurs délais. Les conditions et frais d'annulation sont définis par le Professionnel.</div>
+  ${cancellationArticle(p.cancellationPolicy)}
 </div>
 
-<div class="section">
+<div class="section keep">
   <div class="section-title">Droit applicable</div>
   <div class="article">Contrat soumis au droit de Polynésie française. En cas de litige, les parties rechercheront une solution amiable. À défaut, le Tribunal de Papeete sera compétent.</div>
 </div>

@@ -397,7 +397,7 @@ export default function ChauffeurProfilScreen() {
               <View style={styles.heroStats}>
                 <View style={styles.heroStat}>
                   <Text style={styles.heroStatValue}>{profile.totalRides ?? 0}</Text>
-                  <Text style={styles.heroStatLabel}>Locations</Text>
+                  <Text style={styles.heroStatLabel}>Terminées</Text>
                 </View>
                 <View style={styles.heroStat}>
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>

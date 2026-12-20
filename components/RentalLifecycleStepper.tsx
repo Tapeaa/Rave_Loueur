@@ -5,6 +5,7 @@ import type { RentalStepperState } from '@/lib/rental-lifecycle';
 import {
   RENTAL_STEP_LABELS_CLIENT,
   RENTAL_STEP_LABELS_LOUEUR,
+  RENTAL_STEP_LABEL_UPCOMING,
 } from '@/lib/rental-lifecycle';
 
 const ACCENT = '#4ECC8B';
@@ -18,8 +19,11 @@ type Props = {
 export function RentalLifecycleStepper({ state, variant, compact }: Props) {
   if (!state.show) return null;
 
-  const labels =
+  const baseLabels: readonly string[] =
     variant === 'loueur' ? RENTAL_STEP_LABELS_LOUEUR : RENTAL_STEP_LABELS_CLIENT;
+  const labels = state.upcoming
+    ? baseLabels.map((l, i) => (i === 1 ? RENTAL_STEP_LABEL_UPCOMING : l))
+    : baseLabels;
   const n = labels.length;
   const dotSize = compact ? 22 : 26;
 

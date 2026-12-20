@@ -17,6 +17,7 @@ import { safeBack } from '@/lib/navigation';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { WebView } from 'react-native-webview';
+import { EmbeddedHtml } from '@/components/EmbeddedHtml';
 import { Text } from '@/components/ui/Text';
 import { Card } from '@/components/ui/Card';
 import * as FileSystem from 'expo-file-system/legacy';
@@ -34,9 +35,11 @@ import {
   getRentalStepperState,
   isRentalInProgress,
   isRentalOrderLike,
+  realMeetingPoint,
 } from '@/lib/rental-lifecycle';
 import { RentalLifecycleStepper } from '@/components/RentalLifecycleStepper';
 import { DisputeSection } from '@/components/DisputeSection';
+import { formatTahitiDate, formatTahitiTime } from '@/lib/tahiti-time';
 import {
   joinRentalOrderRoom,
   onRentalLifecycleChanged,
@@ -96,8 +99,7 @@ export default function CourseDetailsScreen() {
       });
       setOrder(orderData);
       if (!opts?.silent) {
-        const mp = (orderData.rideOption as any)?.meetingPoint;
-        if (typeof mp === 'string') setMeetingDraft(mp);
+        setMeetingDraft(realMeetingPoint((orderData.rideOption as any)?.meetingPoint));
       }
     } catch (err) {
       console.error('[CourseDetails] Error loading order:', err);
@@ -203,23 +205,10 @@ export default function CourseDetailsScreen() {
     );
   };
 
-  const formatDate = (dateString: string) => {
-    const date = new Date(dateString);
-    return date.toLocaleDateString('fr-FR', {
-      weekday: 'long',
-      day: 'numeric',
-      month: 'long',
-      year: 'numeric',
-    });
-  };
+  const formatDate = (dateString: string) =>
+    formatTahitiDate(dateString, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
 
-  const formatTime = (dateString: string) => {
-    const date = new Date(dateString);
-    return date.toLocaleTimeString('fr-FR', {
-      hour: '2-digit',
-      minute: '2-digit',
-    });
-  };
+  const formatTime = (dateString: string) => formatTahitiTime(dateString);
 
   const formatPrice = (price: number | undefined | null) => {
     if (price === undefined || price === null) return '0 XPF';
@@ -271,8 +260,8 @@ h3{font-size:15px;margin-top:20px;margin-bottom:6px;color:#171717;border-bottom:
 <h3>Article 2 - Réservation</h3><div class="details-box"><table>
 <tr><td>Véhicule</td><td>${rd?.vehicleName || 'N/A'}</td></tr>
 <tr><td>Catégorie</td><td style="text-transform:capitalize">${rd?.vehicleCategory || 'N/A'}</td></tr>
-<tr><td>Prise en charge</td><td>${rd?.startDate ? new Date(rd.startDate).toLocaleDateString('fr-FR', {day:'numeric',month:'long',year:'numeric'}) : 'N/A'}</td></tr>
-<tr><td>Retour</td><td>${rd?.endDate ? new Date(rd.endDate).toLocaleDateString('fr-FR', {day:'numeric',month:'long',year:'numeric'}) : 'N/A'}</td></tr>
+<tr><td>Prise en charge</td><td>${rd?.startDate ? `${formatTahitiDate(rd.startDate, {day:'numeric',month:'long',year:'numeric'})} à ${formatTahitiTime(rd.startDate)}` : 'N/A'}</td></tr>
+<tr><td>Retour</td><td>${rd?.endDate ? `${formatTahitiDate(rd.endDate, {day:'numeric',month:'long',year:'numeric'})} à ${formatTahitiTime(rd.endDate)}` : 'N/A'}</td></tr>
 <tr><td>Durée</td><td>${days} jour${days > 1 ? 's' : ''}</td></tr>
 <tr><td>Tarif / jour</td><td>${pricePerDay.toLocaleString()} XPF</td></tr>
 <tr><td>Montant total</td><td style="font-weight:700">${totalPrice.toLocaleString()} XPF</td></tr>
@@ -638,7 +627,14 @@ ${rd?.pickupAddress ? `<tr><td>Adresse</td><td>${rd.pickupAddress}</td></tr>` : 
           <Card style={styles.section}>
             <Text style={styles.sectionTitle}>Suivi de la location</Text>
             <RentalLifecycleStepper state={rentalStepperState} variant="loueur" />
+            {isRentalInProgress(rentalPhase) && rentalStepperState.upcoming && (
+              <Text style={{ fontSize: 12, color: '#6B7280', marginTop: 10, lineHeight: 17 }}>
+                Départ prévu le {formatTahitiDate(rentalData?.startDate || rideOpt?.startDate, { weekday: 'long', day: 'numeric', month: 'long' })} à{' '}
+                {formatTahitiTime(rentalData?.startDate || rideOpt?.startDate)}. Le retour pourra être confirmé une fois la location commencée.
+              </Text>
+            )}
             {isRentalInProgress(rentalPhase) &&
+              !rentalStepperState.upcoming &&
               !cancelPending &&
               (order.status === 'accepted' || order.status === 'booked') && (
               <TouchableOpacity
@@ -723,11 +719,13 @@ ${rd?.pickupAddress ? `<tr><td>Adresse</td><td>${rd.pickupAddress}</td></tr>` : 
                     <Text style={styles.addressLabel}>Prise en charge</Text>
                     <Text style={styles.addressValue}>
                       {rentalData.startDate 
-                        ? new Date(rentalData.startDate).toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'long', year: 'numeric' })
+                        ? formatTahitiDate(rentalData.startDate, { weekday: 'short', day: 'numeric', month: 'long', year: 'numeric' })
                         : 'Non spécifié'}
                     </Text>
-                    {rentalData.startTime && (
-                      <Text style={{ fontSize: 13, color: '#6B7280', marginTop: 2 }}>à {rentalData.startTime}</Text>
+                    {(rentalData.startTime || rentalData.startDate) && (
+                      <Text style={{ fontSize: 13, color: '#6B7280', marginTop: 2 }}>
+                        à {rentalData.startTime || formatTahitiTime(rentalData.startDate)}
+                      </Text>
                     )}
                   </View>
                 </View>
@@ -738,11 +736,13 @@ ${rd?.pickupAddress ? `<tr><td>Adresse</td><td>${rd.pickupAddress}</td></tr>` : 
                     <Text style={styles.addressLabel}>Retour</Text>
                     <Text style={styles.addressValue}>
                       {rentalData.endDate 
-                        ? new Date(rentalData.endDate).toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'long', year: 'numeric' })
+                        ? formatTahitiDate(rentalData.endDate, { weekday: 'short', day: 'numeric', month: 'long', year: 'numeric' })
                         : 'Non spécifié'}
                     </Text>
-                    {rentalData.endTime && (
-                      <Text style={{ fontSize: 13, color: '#6B7280', marginTop: 2 }}>à {rentalData.endTime}</Text>
+                    {(rentalData.endTime || rentalData.endDate) && (
+                      <Text style={{ fontSize: 13, color: '#6B7280', marginTop: 2 }}>
+                        à {rentalData.endTime || formatTahitiTime(rentalData.endDate)}
+                      </Text>
                     )}
                   </View>
                 </View>
@@ -792,7 +792,7 @@ ${rd?.pickupAddress ? `<tr><td>Adresse</td><td>${rd.pickupAddress}</td></tr>` : 
                     <ActivityIndicator color="#fff" />
                   ) : (
                     <Text style={{ color: '#fff', fontWeight: '700' }}>
-                      {(rideOpt?.meetingPoint || '').trim()
+                      {realMeetingPoint(rideOpt?.meetingPoint)
                         ? 'Mettre à jour le RDV'
                         : 'Envoyer le RDV au client'}
                     </Text>
@@ -1083,13 +1083,17 @@ ${rd?.pickupAddress ? `<tr><td>Adresse</td><td>${rd.pickupAddress}</td></tr>` : 
               <Ionicons name="close" size={22} color="#1a1a1a" />
             </TouchableOpacity>
           </View>
-          <WebView
-            source={{ html: contractHTML }}
-            style={{ flex: 1 }}
-            scrollEnabled
-            showsVerticalScrollIndicator
-            scalesPageToFit={false}
-          />
+          {Platform.OS === 'web' ? (
+            <EmbeddedHtml html={contractHTML} />
+          ) : (
+            <WebView
+              source={{ html: contractHTML }}
+              style={{ flex: 1 }}
+              scrollEnabled
+              showsVerticalScrollIndicator
+              scalesPageToFit={false}
+            />
+          )}
           <View style={{ flexDirection: 'row', gap: 12, paddingHorizontal: 20, paddingVertical: 14, borderTopWidth: 1, borderTopColor: '#F3F4F6', backgroundColor: '#FFFFFF' }}>
             <TouchableOpacity
               onPress={handleShareContract}
